@@ -37,6 +37,7 @@ public class MembersPanel extends JPanel {
         this.conn = conn;
         setOpaque(false);
         table.getColumnModel().getColumn(0).setMaxWidth(60);
+        table.getColumnModel().getColumn(1).setCellRenderer(Avatars.renderer(true));
 
         JButton add = Theme.primary("+  Yangi a'zo");
         JButton edit = Theme.secondary("Tahrirlash");

@@ -113,6 +113,11 @@ public final class SchemaInitializer {
             addLoan(ps, 5, 1, t.minusDays(35), t.minusDays(21), t.minusDays(25));
             addLoan(ps, 2, 3, t.minusDays(28), t.minusDays(14), t.minusDays(15));
             addLoan(ps, 7, 4, t.minusDays(18), t.minusDays(4), t.minusDays(8));
+            addLoan(ps, 2, 4, t.minusDays(6), t.plusDays(8), t.minusDays(3));
+            addLoan(ps, 6, 3, t.minusDays(4), t.plusDays(10), t.minusDays(1));
+            addLoan(ps, 8, 2, t.minusDays(4), t.plusDays(10), t.minusDays(2));
+            addLoan(ps, 4, 1, t.minusDays(3), t.plusDays(11), t.minusDays(1));
+            addLoan(ps, 6, 4, t.minusDays(1), t.plusDays(13), t);
         }
         try (Statement st = c.createStatement()) {
             st.executeUpdate("UPDATE books SET available_copies = available_copies - 1 WHERE id IN (1, 3, 5)");

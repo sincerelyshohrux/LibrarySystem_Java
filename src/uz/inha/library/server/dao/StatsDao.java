@@ -33,7 +33,7 @@ public class StatsDao {
             try (ResultSet rs = ps.executeQuery()) {
                 rs.next();
                 return new Stats(rs.getInt(1), rs.getInt(2), rs.getInt(3),
-                        rs.getInt(4), rs.getInt(5), rs.getInt(6), topBooks());
+                        rs.getInt(4), rs.getInt(5), rs.getInt(6), topBooks(), genres(), lastWeek());
             }
         }
     }
@@ -53,5 +53,37 @@ public class StatsDao {
             }
         }
         return top;
+    }
+
+    /** Janr bo'yicha kitoblar soni. */
+    private LinkedHashMap<String, Integer> genres() throws SQLException {
+        LinkedHashMap<String, Integer> map = new LinkedHashMap<>();
+        try (Statement st = c.createStatement();
+             ResultSet rs = st.executeQuery("""
+                     SELECT COALESCE(NULLIF(TRIM(genre), ''), 'Boshqa') AS g, COUNT(*) AS n
+                     FROM books GROUP BY g ORDER BY n DESC, g""")) {
+            while (rs.next()) {
+                map.put(rs.getString("g"), rs.getInt("n"));
+            }
+        }
+        return map;
+    }
+
+    /** Oxirgi 7 kunda har kuni nechta kitob berilgani (bo'sh kunlar 0). */
+    private LinkedHashMap<LocalDate, Integer> lastWeek() throws SQLException {
+        LocalDate today = LocalDate.now();
+        LinkedHashMap<LocalDate, Integer> map = new LinkedHashMap<>();
+        for (int i = 6; i >= 0; i--) map.put(today.minusDays(i), 0);
+        try (PreparedStatement ps = c.prepareStatement(
+                "SELECT loan_date, COUNT(*) FROM loans WHERE loan_date >= ? GROUP BY loan_date")) {
+            ps.setString(1, today.minusDays(6).toString());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    LocalDate day = LocalDate.parse(rs.getString(1));
+                    if (map.containsKey(day)) map.put(day, rs.getInt(2));
+                }
+            }
+        }
+        return map;
     }
 }

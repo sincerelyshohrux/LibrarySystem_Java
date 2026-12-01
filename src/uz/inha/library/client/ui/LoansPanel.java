@@ -46,6 +46,8 @@ public class LoansPanel extends JPanel {
         this.conn = conn;
         setOpaque(false);
         table.getColumnModel().getColumn(0).setMaxWidth(60);
+        table.getColumnModel().getColumn(1).setCellRenderer(Avatars.renderer(false));
+        table.getColumnModel().getColumn(2).setCellRenderer(Avatars.renderer(true));
         table.getColumnModel().getColumn(1).setPreferredWidth(230);
         table.getColumnModel().getColumn(2).setPreferredWidth(190);
         table.getColumnModel().getColumn(6).setPreferredWidth(150);

@@ -48,6 +48,7 @@ public class BooksPanel extends JPanel {
         setOpaque(false);
 
         table.getColumnModel().getColumn(0).setMaxWidth(60);
+        table.getColumnModel().getColumn(1).setCellRenderer(Avatars.renderer(false));
         table.getColumnModel().getColumn(1).setPreferredWidth(260);
         table.getColumnModel().getColumn(2).setPreferredWidth(180);
         table.setDefaultRenderer(Book.class, new StatusRenderer());

@@ -57,6 +57,7 @@ public class LibraryTest {
         check(st.getTitles() == 8 && st.getMembers() == 4, "statistika: 8 kitob, 4 a'zo");
         check(st.getActiveLoans() == 3 && st.getOverdueLoans() == 1, "statistika: 3 ta berilgan, 1 tasi kechikkan");
         check(st.getTopBooks().keySet().iterator().next().equals("Java How to Program"), "eng ko'p o'qilgan kitob topildi");
+        check(st.getGenres().get("Dasturlash") == 4 && st.getLastWeek().size() == 7, "janrlar va 7 kunlik statistika");
 
         // --- kitoblar ---
         List<Book> books = admin.call(RequestType.GET_BOOKS);

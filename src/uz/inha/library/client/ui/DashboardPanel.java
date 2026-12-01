@@ -27,6 +27,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -41,6 +42,9 @@ public class DashboardPanel extends JPanel {
     private final DefaultListModel<String> activity = new DefaultListModel<>();
     private final JPanel topBooks = column();
     private final JPanel overdue = column();
+    private final Charts.Donut genreChart = new Charts.Donut();
+    private final Charts.Bars weekChart = new Charts.Bars();
+    private static final String[] DAYS = {"Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"};
 
     public DashboardPanel(ServerConnection conn) {
         super(new BorderLayout(0, 16));
@@ -62,16 +66,21 @@ public class DashboardPanel extends JPanel {
         activityScroll.setOpaque(false);
         activityScroll.getViewport().setOpaque(false);
 
-        JPanel right = new JPanel(new GridLayout(2, 1, 0, 16));
-        right.setPreferredSize(new Dimension(0, 0));
-        right.setOpaque(false);
-        right.add(section("🏆  Eng ko'p o'qilgan kitoblar", topBooks));
-        right.add(section("⏰  Muddati o'tgan kitoblar", overdue));
+        JPanel charts = new JPanel(new GridLayout(1, 3, 16, 0));
+        charts.setOpaque(false);
+        charts.add(section("📊  Janrlar bo'yicha", genreChart));
+        charts.add(section("📈  Oxirgi 7 kunda berilgan", weekChart));
+        charts.add(section("🏆  Eng ko'p o'qilgan", topBooks));
 
-        JPanel bottom = new JPanel(new GridLayout(1, 2, 16, 0));
+        JPanel lists = new JPanel(new GridLayout(1, 2, 16, 0));
+        lists.setOpaque(false);
+        lists.add(section("⚡  So'nggi faollik (real vaqtda)", activityScroll));
+        lists.add(section("⏰  Muddati o'tgan kitoblar", overdue));
+
+        JPanel bottom = new JPanel(new GridLayout(2, 1, 0, 16));
         bottom.setOpaque(false);
-        bottom.add(section("⚡  So'nggi faollik (real vaqtda)", activityScroll));
-        bottom.add(right);
+        bottom.add(charts);
+        bottom.add(lists);
 
         add(cards, BorderLayout.NORTH);
         add(bottom, BorderLayout.CENTER);
@@ -99,6 +108,11 @@ public class DashboardPanel extends JPanel {
             loans.setHintColor(s.getOverdueLoans() == 0 ? Theme.MUTED : Theme.DANGER);
             members.set(s.getMembers(), "faol a'zolar");
 
+            genreChart.setData(s.getGenres());
+            Map<String, Integer> week = new LinkedHashMap<>();
+            s.getLastWeek().forEach((day, n) -> week.put(
+                    day.equals(LocalDate.now()) ? "Bugun" : DAYS[day.getDayOfWeek().ordinal()], n));
+            weekChart.setData(week);
             fillTopBooks(s.getTopBooks());
             fillOverdue(all.stream().filter(Loan::isOverdue).toList());
         });
@@ -113,13 +127,16 @@ public class DashboardPanel extends JPanel {
             JProgressBar bar = new JProgressBar(0, max);
             bar.setValue(e.getValue());
             bar.putClientProperty("FlatLaf.style", "arc:999; foreground:#4F46E5");
-            bar.setPreferredSize(new Dimension(120, 8));
-            JLabel times = Theme.muted(e.getValue() + " marta");
-            JPanel row = new JPanel(new BorderLayout(12, 0));
+            bar.setPreferredSize(new Dimension(70, 8));
+            JLabel times = Theme.muted(e.getValue() + "×");
+            JPanel right = new JPanel(new BorderLayout(8, 0));
+            right.setOpaque(false);
+            right.add(bar, BorderLayout.CENTER);
+            right.add(times, BorderLayout.EAST);
+            JPanel row = new JPanel(new BorderLayout(10, 0));
             row.setOpaque(false);
-            row.add(name, BorderLayout.WEST);
-            row.add(bar, BorderLayout.CENTER);
-            row.add(times, BorderLayout.EAST);
+            row.add(name, BorderLayout.CENTER);
+            row.add(right, BorderLayout.EAST);
             addRow(topBooks, row);
         }
         if (top.isEmpty()) addRow(topBooks, Theme.muted("Hali hech kim kitob olmagan"));

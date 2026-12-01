@@ -48,10 +48,12 @@ public class MainFrame extends JFrame implements DataChangeListener {
     private final ButtonGroup navGroup = new ButtonGroup();
     private JToggleButton loansNav;
     private boolean loggingOut;
+    private final String username;
 
     public MainFrame(ServerConnection conn, User user) {
         super("Kutubxona tizimi — " + user.getUsername());
         this.conn = conn;
+        this.username = user.getUsername();
 
         dashboard = new DashboardPanel(conn);
         booksPanel = new BooksPanel(conn, user);
@@ -216,8 +218,22 @@ public class MainFrame extends JFrame implements DataChangeListener {
         if (event.has(ServerEvent.Type.LOANS_CHANGED)) loansPanel.reload();
         dashboard.reload();
         dashboard.addActivity(event.getDescription());
+        showToast(event);
         status.setText("Serverga ulangan · " + conn.getAddress() + "   —   "
                 + LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss")) + "  " + event.getDescription());
+    }
+
+    /** O'zgarish turiga qarab rangli xabar chiqaradi. */
+    private void showToast(ServerEvent event) {
+        String desc = event.getDescription();
+        String title = desc.startsWith(username + " ") ? "Bajarildi ✓" : "Boshqa foydalanuvchi";
+        if (desc.endsWith("kitob berdi") || desc.endsWith("qabul qildi")) {
+            Toast.show(this, "🔄", title, desc, Theme.ACCENT);
+        } else if (event.has(ServerEvent.Type.MEMBERS_CHANGED)) {
+            Toast.show(this, "👥", title, desc, Theme.INFO);
+        } else {
+            Toast.show(this, "📚", title, desc, Theme.SUCCESS);
+        }
     }
 
     @Override
