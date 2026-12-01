@@ -3,6 +3,16 @@
 SOC2030 Application Programming in Java — guruh loyihasi.
 Distributed (client–server) dastur: Swing GUI + TCP socket server + SQLite (JDBC).
 
+## Jamoa
+
+| # | Ism-familiya | Student ID | Vazifasi |
+|---|---|---|---|
+| 1 |  |  | Baza va DAO |
+| 2 |  |  | Server va tarmoq |
+| 3 |  |  | Client tarmoq qismi va login |
+| 4 |  |  | GUI oynalari |
+| 5 |  |  | Design patterns, test, hisobot |
+
 ## Ishga tushirish (Mac terminal)
 
 1. Server:  `./run-server.sh`
