@@ -1,0 +1,21 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "1. Server",
+            "request": "launch",
+            "mainClass": "uz.inha.library.server.ServerMain",
+            "cwd": "${workspaceFolder}",
+            "vmArgs": "--enable-native-access=ALL-UNNAMED"
+        },
+        {
+            "type": "java",
+            "name": "2. Client",
+            "request": "launch",
+            "mainClass": "uz.inha.library.client.ClientMain",
+            "cwd": "${workspaceFolder}",
+            "vmArgs": "--enable-native-access=ALL-UNNAMED"
+        }
+    ]
+}
