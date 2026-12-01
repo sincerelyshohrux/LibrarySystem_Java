@@ -1,24 +1,27 @@
 package uz.inha.library.common.net;
 
 import java.io.Serializable;
+import java.util.EnumSet;
+import java.util.Set;
 
 /**
  * Server barcha client'larga yuboradigan xabar: "ma'lumot o'zgardi".
- * Client buni olib, jadvalini yangilaydi (Observer pattern).
+ * Client buni olib, jadvallarini yangilaydi (Observer pattern).
  */
 public class ServerEvent implements Serializable {
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 2L;
 
     public enum Type { BOOKS_CHANGED, MEMBERS_CHANGED, LOANS_CHANGED }
 
-    private final Type type;
+    private final EnumSet<Type> types;
     private final String description; // masalan: "admin yangi kitob qo'shdi"
 
-    public ServerEvent(Type type, String description) {
-        this.type = type;
+    public ServerEvent(Set<Type> types, String description) {
+        this.types = EnumSet.copyOf(types);
         this.description = description;
     }
 
-    public Type getType() { return type; }
+    public boolean has(Type type) { return types.contains(type); }
+    public Set<Type> getTypes() { return types; }
     public String getDescription() { return description; }
 }

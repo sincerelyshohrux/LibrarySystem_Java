@@ -10,15 +10,13 @@ import uz.inha.library.common.model.Member;
 import uz.inha.library.common.net.IssueData;
 import uz.inha.library.common.net.RequestType;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.SwingUtilities;
-import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.TableCellRenderer;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -27,12 +25,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 
-/** "Berish / Qaytarish" bo'limi. */
+/** "Berish / Qaytarish" sahifasi. */
 public class LoansPanel extends JPanel {
-
-    private static final Color OVERDUE = new Color(220, 53, 69);
-    private static final Color RETURNED = new Color(140, 140, 140);
-    private static final Color ACTIVE = new Color(25, 135, 84);
 
     private final ServerConnection conn;
     private final ListTableModel<Loan> model = new ListTableModel<>(List.of(
@@ -42,39 +36,39 @@ public class LoansPanel extends JPanel {
             new Column<>("Berilgan", LocalDate.class, Loan::getLoanDate),
             new Column<>("Muddat", LocalDate.class, Loan::getDueDate),
             new Column<>("Qaytarilgan", String.class, l -> Objects.toString(l.getReturnDate(), "—")),
-            new Column<>("Holat", String.class, Loan::getStatus)));
+            new Column<>("Holat", Loan.class, l -> l)));
     private final JTable table = UiUtil.createTable(model);
     private final JCheckBox onlyActive = new JCheckBox("Faqat qaytarilmaganlar", true);
     private List<Loan> all = List.of();
 
     public LoansPanel(ServerConnection conn) {
-        super(new BorderLayout(8, 8));
+        super(new BorderLayout(0, 14));
         this.conn = conn;
-        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        setOpaque(false);
         table.getColumnModel().getColumn(0).setMaxWidth(60);
-        table.getColumnModel().getColumn(1).setPreferredWidth(220);
-        table.setDefaultRenderer(Object.class, new StatusRenderer());
-        table.setDefaultRenderer(LocalDate.class, new StatusRenderer());
+        table.getColumnModel().getColumn(1).setPreferredWidth(230);
+        table.getColumnModel().getColumn(2).setPreferredWidth(190);
+        table.getColumnModel().getColumn(6).setPreferredWidth(150);
+        table.setDefaultRenderer(Loan.class, new StatusRenderer());
 
-        JButton issue = UiUtil.button("+ Kitob berish", "Kitobni a'zoga berish");
-        JButton ret = UiUtil.button("✓ Qaytarish", "Tanlangan kitobni qaytarib olish");
-        JButton refresh = UiUtil.button("Yangilash", "Serverdan qayta yuklash");
+        JButton issue = Theme.primary("+  Kitob berish");
+        JButton ret = Theme.secondary("✓  Qaytarib olish");
         issue.addActionListener(e -> issueBook(null));
         ret.addActionListener(e -> returnBook());
-        refresh.addActionListener(e -> reload());
+        onlyActive.setOpaque(false);
         onlyActive.addActionListener(e -> applyFilter());
 
-        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        top.add(onlyActive);
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        right.setOpaque(false);
+        right.add(ret);
+        right.add(issue);
+        JPanel toolbar = new JPanel(new BorderLayout());
+        toolbar.setOpaque(false);
+        toolbar.add(onlyActive, BorderLayout.WEST);
+        toolbar.add(right, BorderLayout.EAST);
 
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        buttons.add(issue);
-        buttons.add(ret);
-        buttons.add(refresh);
-
-        add(top, BorderLayout.NORTH);
-        add(new JScrollPane(table), BorderLayout.CENTER);
-        add(buttons, BorderLayout.SOUTH);
+        add(toolbar, BorderLayout.NORTH);
+        add(UiUtil.tableCard(table), BorderLayout.CENTER);
     }
 
     public void reload() {
@@ -126,20 +120,18 @@ public class LoansPanel extends JPanel {
         Async.run(this, () -> conn.call(RequestType.RETURN_BOOK, loan.getId()), r -> { });
     }
 
-    /** Muddati o'tganlar qizil, qaytarilganlar kulrang, faollari yashil "Holat". */
-    private class StatusRenderer extends DefaultTableCellRenderer {
+    /** Holat: yashil "Berilgan", qizil "Muddati o'tgan", kulrang "Qaytarilgan". */
+    private static class StatusRenderer implements TableCellRenderer {
+        private final Theme.Badge badge = new Theme.Badge();
+
         @Override
         public Component getTableCellRendererComponent(JTable t, Object value, boolean sel,
                                                        boolean focus, int row, int col) {
-            Component c = super.getTableCellRendererComponent(t, value, sel, focus, row, col);
-            if (!sel) {
-                Loan l = model.getItem(t.convertRowIndexToModel(row));
-                if (l.isOverdue()) c.setForeground(OVERDUE);
-                else if (l.isReturned()) c.setForeground(RETURNED);
-                else if (col == 6) c.setForeground(ACTIVE);
-                else c.setForeground(t.getForeground());
-            }
-            return c;
+            Loan l = (Loan) value;
+            Color bg = sel ? t.getSelectionBackground() : t.getBackground();
+            Color c = l.isReturned() ? Theme.MUTED : l.isOverdue() ? Theme.DANGER : Theme.SUCCESS;
+            badge.set(l.getStatus(), c, bg);
+            return badge;
         }
     }
 }

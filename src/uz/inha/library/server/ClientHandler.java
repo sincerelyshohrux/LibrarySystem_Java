@@ -17,6 +17,7 @@ import java.io.Serializable;
 import java.net.Socket;
 import java.net.SocketException;
 import java.sql.SQLException;
+import java.util.Set;
 
 /** Bitta client bilan ishlaydigan thread: so'rov o'qiydi, javob yuboradi. */
 public class ClientHandler implements Runnable {
@@ -86,11 +87,10 @@ public class ClientHandler implements Runnable {
         }
         send(response);
 
-        if (ok) {
-            String who = session.getUser() == null ? "?" : session.getUser().getUsername();
-            for (ServerEvent.Type t : RequestHandlerFactory.eventsFor(request.getType())) {
-                server.broadcast(new ServerEvent(t, who + ": " + request.getType()));
-            }
+        Set<ServerEvent.Type> changed = RequestHandlerFactory.eventsFor(request.getType());
+        if (ok && !changed.isEmpty()) {
+            String who = session.getUser().getUsername();
+            server.broadcast(new ServerEvent(changed, who + " " + RequestHandlerFactory.describe(request.getType())));
         }
     }
 

@@ -8,25 +8,24 @@ import uz.inha.library.common.model.Book;
 import uz.inha.library.common.model.User;
 import uz.inha.library.common.net.RequestType;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.table.TableCellRenderer;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
 
-/** "Kitoblar" bo'limi: jadval, qidiruv, qo'shish/tahrirlash/o'chirish. */
+/** "Kitoblar" sahifasi: qidiruv, jadval, qo'shish/tahrirlash/o'chirish. */
 public class BooksPanel extends JPanel {
 
     private final ServerConnection conn;
@@ -36,27 +35,23 @@ public class BooksPanel extends JPanel {
             new Column<>("Muallif", String.class, Book::getAuthor),
             new Column<>("Janr", String.class, Book::getGenre),
             new Column<>("Yili", Integer.class, Book::getYear),
-            new Column<>("ISBN", String.class, Book::getIsbn),
-            new Column<>("Jami", Integer.class, Book::getTotalCopies),
-            new Column<>("Bo'sh", Integer.class, Book::getAvailableCopies)));
+            new Column<>("Nusxalar", String.class, b -> b.getAvailableCopies() + " / " + b.getTotalCopies()),
+            new Column<>("Holat", Book.class, b -> b)));
     private final JTable table = UiUtil.createTable(model);
-    private final JTextField search = new JTextField(22);
-    private final JLabel count = new JLabel();
+    private final JTextField search = UiUtil.searchField("Nomi, muallif, janr yoki ISBN bo'yicha qidirish...");
+    private final JLabel count = Theme.muted("");
     private Runnable onIssueRequested = () -> { };
 
     public BooksPanel(ServerConnection conn, User user) {
-        super(new BorderLayout(8, 8));
+        super(new BorderLayout(0, 14));
         this.conn = conn;
-        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        setOpaque(false);
 
         table.getColumnModel().getColumn(0).setMaxWidth(60);
-        table.getColumnModel().getColumn(1).setPreferredWidth(240);
-        table.getColumnModel().getColumn(2).setPreferredWidth(170);
-        table.getColumnModel().getColumn(5).setPreferredWidth(150);
+        table.getColumnModel().getColumn(1).setPreferredWidth(260);
+        table.getColumnModel().getColumn(2).setPreferredWidth(180);
+        table.setDefaultRenderer(Book.class, new StatusRenderer());
 
-        // --- yuqori: qidiruv ---
-        search.putClientProperty("JTextField.placeholderText", "Nomi, muallif, janr yoki ISBN...");
-        search.putClientProperty("JTextField.showClearButton", true);
         Timer debounce = new Timer(300, e -> reload());
         debounce.setRepeats(false);
         search.getDocument().addDocumentListener(new DocumentListener() {
@@ -64,32 +59,18 @@ public class BooksPanel extends JPanel {
             public void removeUpdate(DocumentEvent e) { debounce.restart(); }
             public void changedUpdate(DocumentEvent e) { debounce.restart(); }
         });
-        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        top.add(new JLabel("Qidirish:"));
-        top.add(search);
-        top.add(count);
 
-        // --- pastki: tugmalar ---
-        JButton add = UiUtil.button("+ Qo'shish", "Yangi kitob qo'shish");
-        JButton edit = UiUtil.button("Tahrirlash", "Tanlangan kitobni tahrirlash");
-        JButton delete = UiUtil.button("O'chirish", "Faqat ADMIN");
-        JButton issue = UiUtil.button("Kitobni berish →", "Tanlangan kitobni a'zoga berish");
-        JButton refresh = UiUtil.button("Yangilash", "Serverdan qayta yuklash");
+        JButton add = Theme.primary("+  Yangi kitob");
+        JButton edit = Theme.secondary("Tahrirlash");
+        JButton delete = Theme.danger("O'chirish");
+        JButton issue = Theme.secondary("Kitobni berish  →");
         delete.setEnabled(user.isAdmin());
+        delete.setToolTipText(user.isAdmin() ? "Tanlangan kitobni o'chirish" : "Faqat ADMIN o'chira oladi");
 
         add.addActionListener(e -> addBook());
         edit.addActionListener(e -> editBook());
         delete.addActionListener(e -> deleteBook());
         issue.addActionListener(e -> onIssueRequested.run());
-        refresh.addActionListener(e -> reload());
-
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        buttons.add(add);
-        buttons.add(edit);
-        buttons.add(delete);
-        buttons.add(issue);
-        buttons.add(refresh);
-
         table.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -97,9 +78,23 @@ public class BooksPanel extends JPanel {
             }
         });
 
-        add(top, BorderLayout.NORTH);
-        add(new JScrollPane(table), BorderLayout.CENTER);
-        add(buttons, BorderLayout.SOUTH);
+        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        left.setOpaque(false);
+        left.add(search);
+        left.add(count);
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        right.setOpaque(false);
+        right.add(issue);
+        right.add(edit);
+        right.add(delete);
+        right.add(add);
+        JPanel toolbar = new JPanel(new BorderLayout());
+        toolbar.setOpaque(false);
+        toolbar.add(left, BorderLayout.WEST);
+        toolbar.add(right, BorderLayout.EAST);
+
+        add(toolbar, BorderLayout.NORTH);
+        add(UiUtil.tableCard(table), BorderLayout.CENTER);
     }
 
     public void setOnIssueRequested(Runnable r) { this.onIssueRequested = r; }
@@ -120,7 +115,7 @@ public class BooksPanel extends JPanel {
                         return; // foydalanuvchi bu orada boshqa narsa yozdi
                     }
                     model.setItems(books);
-                    count.setText("  Topildi: " + books.size());
+                    count.setText(books.size() + " ta kitob");
                 });
     }
 
@@ -154,6 +149,21 @@ public class BooksPanel extends JPanel {
                 JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         if (answer == JOptionPane.YES_OPTION) {
             Async.run(this, () -> conn.call(RequestType.DELETE_BOOK, selected.getId()), r -> { });
+        }
+    }
+
+    /** Bo'sh nusxa bo'lsa yashil "Mavjud", bo'lmasa qizil "Tugagan". */
+    private static class StatusRenderer implements TableCellRenderer {
+        private final Theme.Badge badge = new Theme.Badge();
+
+        @Override
+        public java.awt.Component getTableCellRendererComponent(JTable t, Object value, boolean sel,
+                                                                boolean focus, int row, int col) {
+            Book b = (Book) value;
+            java.awt.Color bg = sel ? t.getSelectionBackground() : t.getBackground();
+            if (b.isAvailable()) badge.set("Mavjud", Theme.SUCCESS, bg);
+            else badge.set("Tugagan", Theme.DANGER, bg);
+            return badge;
         }
     }
 }

@@ -7,6 +7,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.LocalDate;
 
 /** Jadvallarni yaratadi va baza bo'sh bo'lsa namunaviy ma'lumot qo'shadi. */
 public final class SchemaInitializer {
@@ -82,7 +83,8 @@ public final class SchemaInitializer {
                 addBook(ps, "1984", "George Orwell", "978-0451524935", "Roman", 1949, 1);
             }
         }
-        if (isEmpty(c, "members")) {
+        boolean freshMembers = isEmpty(c, "members");
+        if (freshMembers) {
             try (PreparedStatement ps = c.prepareStatement(
                     "INSERT INTO members(full_name, email, phone) VALUES (?,?,?)")) {
                 addMember(ps, "Ali Valiyev", "ali@inha.uz", "+998 90 111 22 33");
@@ -91,6 +93,40 @@ public final class SchemaInitializer {
                 addMember(ps, "Nilufar Rahimova", "nilufar@inha.uz", "+998 94 444 55 66");
             }
         }
+        if (freshMembers && isEmpty(c, "loans")) {
+            seedLoans(c);
+        }
+    }
+
+    /** Bosh sahifa bo'sh turmasligi uchun bir nechta namunaviy berish yozuvi. */
+    private static void seedLoans(Connection c) throws SQLException {
+        LocalDate t = LocalDate.now();
+        try (PreparedStatement ps = c.prepareStatement(
+                "INSERT INTO loans(book_id, member_id, loan_date, due_date, return_date) VALUES (?,?,?,?,?)")) {
+            // hali qaytarilmaganlar (bittasining muddati o'tgan)
+            addLoan(ps, 1, 1, t.minusDays(5), t.plusDays(9), null);
+            addLoan(ps, 3, 2, t.minusDays(20), t.minusDays(6), null);
+            addLoan(ps, 5, 3, t.minusDays(2), t.plusDays(12), null);
+            // qaytarilganlar (tarix)
+            addLoan(ps, 1, 2, t.minusDays(40), t.minusDays(26), t.minusDays(30));
+            addLoan(ps, 1, 4, t.minusDays(60), t.minusDays(46), t.minusDays(50));
+            addLoan(ps, 5, 1, t.minusDays(35), t.minusDays(21), t.minusDays(25));
+            addLoan(ps, 2, 3, t.minusDays(28), t.minusDays(14), t.minusDays(15));
+            addLoan(ps, 7, 4, t.minusDays(18), t.minusDays(4), t.minusDays(8));
+        }
+        try (Statement st = c.createStatement()) {
+            st.executeUpdate("UPDATE books SET available_copies = available_copies - 1 WHERE id IN (1, 3, 5)");
+        }
+    }
+
+    private static void addLoan(PreparedStatement ps, int book, int member, LocalDate from,
+                                LocalDate due, LocalDate returned) throws SQLException {
+        ps.setInt(1, book);
+        ps.setInt(2, member);
+        ps.setString(3, from.toString());
+        ps.setString(4, due.toString());
+        ps.setString(5, returned == null ? null : returned.toString());
+        ps.executeUpdate();
     }
 
     private static void addUser(PreparedStatement ps, String u, String p, String role) throws SQLException {

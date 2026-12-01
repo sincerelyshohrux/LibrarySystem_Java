@@ -1,5 +1,7 @@
 package uz.inha.library.client.ui.dialog;
 
+import uz.inha.library.client.ui.Theme;
+
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -23,10 +25,10 @@ public abstract class FormDialog extends JDialog {
 
     protected FormDialog(Window owner, String title) {
         super(owner, title, ModalityType.APPLICATION_MODAL);
-        form.setBorder(BorderFactory.createEmptyBorder(16, 16, 8, 16));
+        form.setBorder(BorderFactory.createEmptyBorder(22, 24, 10, 24));
 
-        JButton save = new JButton("Saqlash");
-        JButton cancel = new JButton("Bekor qilish");
+        JButton save = Theme.primary("Saqlash");
+        JButton cancel = Theme.secondary("Bekor qilish");
         save.addActionListener(e -> {
             String error = validateForm();
             if (error != null) {

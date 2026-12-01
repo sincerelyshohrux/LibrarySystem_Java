@@ -8,11 +8,10 @@ import uz.inha.library.common.model.Member;
 import uz.inha.library.common.model.User;
 import uz.inha.library.common.net.RequestType;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
@@ -21,7 +20,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
 
-/** "A'zolar" bo'limi. */
+/** "A'zolar" sahifasi. */
 public class MembersPanel extends JPanel {
 
     private final ServerConnection conn;
@@ -31,18 +30,19 @@ public class MembersPanel extends JPanel {
             new Column<>("Email", String.class, Member::getEmail),
             new Column<>("Telefon", String.class, Member::getPhone)));
     private final JTable table = UiUtil.createTable(model);
+    private final JLabel count = Theme.muted("");
 
     public MembersPanel(ServerConnection conn, User user) {
-        super(new BorderLayout(8, 8));
+        super(new BorderLayout(0, 14));
         this.conn = conn;
-        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        setOpaque(false);
         table.getColumnModel().getColumn(0).setMaxWidth(60);
 
-        JButton add = UiUtil.button("+ Qo'shish", "Yangi a'zo");
-        JButton edit = UiUtil.button("Tahrirlash", "Tanlangan a'zoni tahrirlash");
-        JButton delete = UiUtil.button("O'chirish", "Faqat ADMIN");
-        JButton refresh = UiUtil.button("Yangilash", "Serverdan qayta yuklash");
+        JButton add = Theme.primary("+  Yangi a'zo");
+        JButton edit = Theme.secondary("Tahrirlash");
+        JButton delete = Theme.danger("O'chirish");
         delete.setEnabled(user.isAdmin());
+        delete.setToolTipText(user.isAdmin() ? "Tanlangan a'zoni o'chirish" : "Faqat ADMIN o'chira oladi");
 
         add.addActionListener(e -> {
             Member m = MemberDialog.show(SwingUtilities.getWindowAncestor(this), null);
@@ -50,7 +50,6 @@ public class MembersPanel extends JPanel {
         });
         edit.addActionListener(e -> edit());
         delete.addActionListener(e -> delete());
-        refresh.addActionListener(e -> reload());
         table.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -58,18 +57,25 @@ public class MembersPanel extends JPanel {
             }
         });
 
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        buttons.add(add);
-        buttons.add(edit);
-        buttons.add(delete);
-        buttons.add(refresh);
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        right.setOpaque(false);
+        right.add(edit);
+        right.add(delete);
+        right.add(add);
+        JPanel toolbar = new JPanel(new BorderLayout());
+        toolbar.setOpaque(false);
+        toolbar.add(count, BorderLayout.WEST);
+        toolbar.add(right, BorderLayout.EAST);
 
-        add(new JScrollPane(table), BorderLayout.CENTER);
-        add(buttons, BorderLayout.SOUTH);
+        add(toolbar, BorderLayout.NORTH);
+        add(UiUtil.tableCard(table), BorderLayout.CENTER);
     }
 
     public void reload() {
-        Async.run(this, () -> conn.<List<Member>>call(RequestType.GET_MEMBERS), model::setItems);
+        Async.run(this, () -> conn.<List<Member>>call(RequestType.GET_MEMBERS), members -> {
+            model.setItems(members);
+            count.setText(members.size() + " ta a'zo");
+        });
     }
 
     private Member selected() {

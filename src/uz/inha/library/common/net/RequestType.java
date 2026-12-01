@@ -3,6 +3,7 @@ package uz.inha.library.common.net;
 /** Client serverga yuborishi mumkin bo'lgan so'rov turlari. */
 public enum RequestType {
     LOGIN,
+    GET_STATS,
 
     GET_BOOKS,
     SEARCH_BOOKS,

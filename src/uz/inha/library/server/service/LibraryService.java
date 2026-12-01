@@ -8,10 +8,12 @@ import uz.inha.library.common.exception.ValidationException;
 import uz.inha.library.common.model.Book;
 import uz.inha.library.common.model.Loan;
 import uz.inha.library.common.model.Member;
+import uz.inha.library.common.model.Stats;
 import uz.inha.library.common.model.User;
 import uz.inha.library.server.dao.BookDao;
 import uz.inha.library.server.dao.LoanDao;
 import uz.inha.library.server.dao.MemberDao;
+import uz.inha.library.server.dao.StatsDao;
 import uz.inha.library.server.dao.UserDao;
 
 import java.sql.Connection;
@@ -30,6 +32,7 @@ public class LibraryService {
     private final MemberDao members;
     private final LoanDao loans;
     private final UserDao users;
+    private final StatsDao stats;
 
     public LibraryService(Connection connection) {
         this.connection = connection;
@@ -37,6 +40,7 @@ public class LibraryService {
         this.members = new MemberDao(connection);
         this.loans = new LoanDao(connection);
         this.users = new UserDao(connection);
+        this.stats = new StatsDao(connection);
     }
 
     // ---------------- Login ----------------
@@ -48,6 +52,12 @@ public class LibraryService {
         }
         return users.findByCredentials(username.trim(), PasswordUtil.hash(password))
                 .orElseThrow(AuthenticationException::new);
+    }
+
+    // ---------------- Statistika ----------------
+
+    public synchronized Stats getStats() throws SQLException {
+        return stats.load();
     }
 
     // ---------------- Kitoblar ----------------

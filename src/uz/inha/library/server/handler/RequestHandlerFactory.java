@@ -13,7 +13,6 @@ import uz.inha.library.server.service.LibraryService;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -37,6 +36,7 @@ public class RequestHandlerFactory {
             return user;
         });
 
+        handlers.put(RequestType.GET_STATS, (req, session) -> s.getStats());
         handlers.put(RequestType.GET_BOOKS, (req, session) -> new ArrayList<>(s.getBooks()));
         handlers.put(RequestType.SEARCH_BOOKS, (req, session) ->
                 new ArrayList<>(s.searchBooks((String) req.getPayload())));
@@ -79,17 +79,32 @@ public class RequestHandlerFactory {
     }
 
     /** Muvaffaqiyatli so'rovdan keyin qaysi client jadvallari yangilanishi kerak. */
-    public static List<ServerEvent.Type> eventsFor(RequestType type) {
+    public static Set<ServerEvent.Type> eventsFor(RequestType type) {
         return switch (type) {
-            case ADD_BOOK -> List.of(ServerEvent.Type.BOOKS_CHANGED);
+            case ADD_BOOK -> EnumSet.of(ServerEvent.Type.BOOKS_CHANGED);
             case UPDATE_BOOK, DELETE_BOOK ->
-                    List.of(ServerEvent.Type.BOOKS_CHANGED, ServerEvent.Type.LOANS_CHANGED);
-            case ADD_MEMBER -> List.of(ServerEvent.Type.MEMBERS_CHANGED);
+                    EnumSet.of(ServerEvent.Type.BOOKS_CHANGED, ServerEvent.Type.LOANS_CHANGED);
+            case ADD_MEMBER -> EnumSet.of(ServerEvent.Type.MEMBERS_CHANGED);
             case UPDATE_MEMBER, DELETE_MEMBER ->
-                    List.of(ServerEvent.Type.MEMBERS_CHANGED, ServerEvent.Type.LOANS_CHANGED);
+                    EnumSet.of(ServerEvent.Type.MEMBERS_CHANGED, ServerEvent.Type.LOANS_CHANGED);
             case ISSUE_BOOK, RETURN_BOOK ->
-                    List.of(ServerEvent.Type.LOANS_CHANGED, ServerEvent.Type.BOOKS_CHANGED);
-            default -> List.of();
+                    EnumSet.of(ServerEvent.Type.LOANS_CHANGED, ServerEvent.Type.BOOKS_CHANGED);
+            default -> EnumSet.noneOf(ServerEvent.Type.class);
+        };
+    }
+
+    /** Faollik lentasi uchun odam o'qiydigan matn. */
+    public static String describe(RequestType type) {
+        return switch (type) {
+            case ADD_BOOK -> "yangi kitob qo'shdi";
+            case UPDATE_BOOK -> "kitobni tahrirladi";
+            case DELETE_BOOK -> "kitobni o'chirdi";
+            case ADD_MEMBER -> "yangi a'zo qo'shdi";
+            case UPDATE_MEMBER -> "a'zo ma'lumotini o'zgartirdi";
+            case DELETE_MEMBER -> "a'zoni o'chirdi";
+            case ISSUE_BOOK -> "kitob berdi";
+            case RETURN_BOOK -> "kitobni qabul qildi";
+            default -> type.name();
         };
     }
 }
