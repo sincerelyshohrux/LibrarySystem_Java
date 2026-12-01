@@ -7,11 +7,9 @@ Distributed (client–server) dastur: Swing GUI + TCP socket server + SQLite (JD
 
 | # | Ism-familiya | Student ID | Vazifasi |
 |---|---|---|---|
-| 1 | Shohruxbek Maxamatjonov | U2510135 | Baza va DAO |
-| 2 | Aslidin Xazratqulov | U2510142 | Server va tarmoq |
-| 3 |  |  | Client tarmoq qismi va login |
-| 4 |  |  | GUI oynalari |
-| 5 |  |  | Design patterns, test, hisobot |
+| 1 | Shohruxbek Maxamatjonov | U2510135 | Baza va DAO, design patterns |
+| 2 | Aslidin Xazratqulov | U2510142 | Server va tarmoq, test |
+| 3 | Suxrob Muminov | U2510138 | Client va GUI oynalari |
 
 ## Tuzilma
 
